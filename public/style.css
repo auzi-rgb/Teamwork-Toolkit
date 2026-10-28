@@ -112,4 +112,5 @@ details > summary { cursor: pointer; font-weight: 700; color: var(--brand); }
 .inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
 .inline > div { flex: 1; min-width: 160px; }
 .inline label { margin-top: 0; }
+@media (max-width: 800px) { .inline > button { width: 100%; } }
 @media print { .side, .sticky, button { display: none; } body { background: #fff; } .layout { display: block; } }
