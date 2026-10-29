@@ -42,7 +42,8 @@ if ($RestoreFrom -and -not (Test-Visible $RestoreFrom)) { Write-Warning "Cannot 
 
 # --- prerequisites ---
 $nodeMajor = [int]((node --version) -replace '^v(\d+)\..*', '$1')
-if ($nodeMajor -ne 22) { throw "Node 22 is required (found $(node --version)). Install Node 22 LTS." }
+if ($nodeMajor -lt 22) { throw "Node 22 or newer is required (found $(node --version))." }
+if ($nodeMajor -gt 22) { Write-Warning "Node $(node --version) is newer than the Node 22 that Azure App Service runs. It should work; do a final check on Node 22 before deploying to Azure." }
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { throw 'pnpm is not installed. Run: corepack enable' }
 if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) { throw 'sqlcmd is not installed (SQL Server command line tools).' }
 

@@ -14,7 +14,7 @@ The manual steps below do the same thing.
 
 ## What the new computer needs
 
-1. **Node 22 LTS** (https://nodejs.org). Check with `node --version`.
+1. **Node 22 or newer** (https://nodejs.org; Azure runs 22, newer versions are fine for a local host). Check with `node --version`.
 2. **pnpm**: run `corepack enable` once.
 3. **SQL Server** (Express is fine) with TCP/IP enabled on port 1433, and the SQL command-line tools (`sqlcmd`). You need to be a SQL Server administrator while setting up.
 4. **Git**, to download the code (or copy the project folder).
