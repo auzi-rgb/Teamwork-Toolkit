@@ -1,0 +1,6 @@
+# Which dependencies' install scripts may run (same pattern as A3 Online).
+#   esbuild - via vitest/tsx; its postinstall places the platform binary.
+#   sharp   - optional dep of next (image optimization); native build we do not need.
+allowBuilds:
+  esbuild: true
+  sharp: false
