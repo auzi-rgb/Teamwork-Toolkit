@@ -3,6 +3,7 @@
 //   node scripts/migrate.mjs --check-only                       validate files offline, no connection
 //   node scripts/migrate.mjs --target dev --expect-database X   apply to the database in SQL_*; refuse if it is not X
 //   node scripts/migrate.mjs --target prod --expect-database X  same, reading the SQL_*_PROD set
+//   add --env <file> to read a specific env file instead of .env.local / .env.production
 //
 // DDL needs more rights than the running app has, so SQL_USER_MIGRATE / SQL_PASSWORD_MIGRATE are used
 // when set (the app login is db_datareader + db_datawriter only). Files may use GO on its own line to
@@ -16,7 +17,7 @@ const flag = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : u
 const checkOnly = args.includes('--check-only');
 const dir = path.resolve(flag('--dir') ?? 'migrations');
 
-for (const f of ['.env.local', '.env.production']) {
+for (const f of flag('--env') ? [flag('--env')] : ['.env.local', '.env.production']) {
   if (fs.existsSync(f)) { try { process.loadEnvFile(f); } catch { /* ignore */ } }
 }
 

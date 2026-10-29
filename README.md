@@ -24,6 +24,8 @@ Needs Node 22, pnpm, and a SQL Server (Express is fine).
 
 For a production-style run: `pnpm build` then `pnpm start:local`.
 
+Setting this up on another computer, keeping it running, and moving it later are covered in [HOSTING.md](HOSTING.md) (`scripts/setup-host.ps1`, `install-service.ps1`, `backup.ps1`).
+
 Put it behind HTTPS (IIS, nginx, or any reverse proxy) before real use, and set `AUTH_URL` to the public address so the session cookie is marked Secure. Run it as a service (Task Scheduler, NSSM, or PM2) so it restarts after a reboot.
 
 ## What each person sees

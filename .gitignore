@@ -4,3 +4,6 @@ node_modules/
 .env.production
 *.tsbuildinfo
 next-env.d.ts
+logs/
+backups/
+*.bak
