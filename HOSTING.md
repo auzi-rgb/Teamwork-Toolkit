@@ -2,6 +2,16 @@
 
 Everything the app needs lives in two places: **the code** (this repository) and **one SQL Server database**. Moving it is: set up the new computer, restore the database, start the app.
 
+## Easiest way: let Claude Code do it
+
+`CLAUDE.md` in this repo tells Claude Code how to set this up. On the new computer, open Claude Code in an empty folder and paste:
+
+> Clone https://github.com/auzi-rgb/Teamwork-Toolkit.git, check out the nextjs-azure-ready branch, read CLAUDE.md and HOSTING.md, and set Teamwork Toolkit up on this computer following the new-host steps. Check prerequisites first and tell me what is missing. Show me the nginx change before you make it.
+
+To bring the data over, first ask Claude Code on the old computer: *"Make a backup of the Teamwork database with scripts\backup.ps1 and tell me the file path."* Copy that `.bak` file to the new computer and add this to the prompt above: *"Restore the data from <path to .bak>."*
+
+The manual steps below do the same thing.
+
 ## What the new computer needs
 
 1. **Node 22 LTS** (https://nodejs.org). Check with `node --version`.
