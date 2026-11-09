@@ -27,6 +27,7 @@ After a change: `pnpm check && pnpm test && pnpm build`.
 - Schema changes are new numbered files in `migrations/` (`0001_name.sql`, ...). Never edit one that has been applied.
 - Windows cannot build the standalone bundle (symlinks), so `output: 'standalone'` is opt-in via `NEXT_STANDALONE=1`; local and temp-host builds use `next start`.
 - Do not run `taskkill /IM node.exe` or anything that kills processes by name; stop only the process listening on the app's port.
+- Record what you change (code, schema, accounts, deploy steps) in `CHANGELOG.md`. `C:\APPS\NGINX.md` on the host is for nginx facts only (routes, ports, certs, config); log the nginx part there and link back here for the rest.
 
 ## Setting this up on a new Windows computer (the "new host" job)
 

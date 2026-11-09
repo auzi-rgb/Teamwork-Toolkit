@@ -1,0 +1,67 @@
+# Changelog
+
+What changed in Teamwork Toolkit and on the host it runs on: code, database schema, accounts, deploy steps.
+Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
+`C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
+
+## 2026-11-09 (3): Site administrator (`874b5ef`)
+
+A new `admin` role that belongs to no team and runs the site.
+
+- **People** (`/admin/users`): create a supervisor (with a new team they can rename and invite people to) or a
+  standard user on an existing team; reset anyone's password. Everyone created or reset must choose a new password
+  at first sign-in.
+- **Site settings** (`/admin/settings`): switch public supervisor sign-up off. On by default. Enforced on the
+  server; the login page hides the option (`/api/me` now returns `signup.supervisor`).
+- **Page text** (`/admin/content`): edit the wording of the lessons, exercises, overview and assessment questions.
+  Edits are `{ "path": "text" }` per document in the `content_overrides` table, laid over the built-in text by
+  `src/server/content.ts`, so any edit can be reset. Only text fields are editable (`src/shared/textedit.ts`):
+  ids, image files, scoring and the number of items cannot change, and dimension and language names are fixed
+  because they are stored inside each person's results. A unit test rewrites every editable field of every
+  assessment and checks the scoring comes out identical.
+- **Schema, `migrations/0001_admin_role_site_settings_content.sql`:** `users.role` gains `admin`; `users.team_id`
+  becomes nullable (still required for every role except admin); new tables `site_settings` and
+  `content_overrides`. Additive: the previous build keeps working until redeployed.
+- **Server:** `session.ts` gains `requireAnyUser`, `requireAdmin` and a `TeamUser` type. `requireUser` now refuses
+  an admin (no team). `/api/password` accepts any signed-in user.
+- **`scripts/create-admin.mjs`:** creates the first administrator (temporary password read from `ADMIN_PASSWORD`,
+  never the command line) and can `--reset` an administrator's forgotten password.
+- **Tests:** 21 unit tests (11 new); `tests/api.mjs` has 38 new admin checks (run with a throwaway admin, see the
+  warning in the file); browser check of the admin pages.
+- **Not built:** a "default role" setting (not needed), removing users from the admin page, creating more admins
+  from the page.
+
+Deployed on the host the same day: backup taken first (`teamwork-2026-11-09-1110.bak`), migration `0001` applied,
+app rebuilt, the **Teamwork Toolkit** scheduled task restarted by an administrator. The new code was confirmed live
+because `/api/me` returns the `signup` field. The first administrator was created with `create-admin.mjs`; test
+data from verification was deleted.
+
+## 2026-11-09 (2): Serve under a base path, and scope the cookies (`002f55b`)
+
+So the app can sit at a path such as `/teamwork/` next to other apps on one address.
+
+- `next.config.js` sets `basePath` from `NEXT_PUBLIC_BASE_PATH`. It is read at **build** time, so rebuild after
+  changing it. Unset means the site root, as before (so Azure is unaffected).
+- `src/lib/base.ts` (`BASE`, `withBase`) adds the prefix where Next does not: the `fetch()` in `src/lib/api.ts` and
+  the plain `<img src>` tags. Next's own `<Link>`, router calls and `/_next/` assets add it automatically.
+- The Auth.js session and callback-url cookies are scoped to the base path (`Path=/teamwork`) so they are not sent
+  to other apps on the same origin. Name, `HttpOnly`, `Secure` and `SameSite` keep their defaults. Checked on the
+  live HTTPS address: sign-up sets both cookies with `Path=/teamwork; Secure; HttpOnly; SameSite=lax`, and sign-out
+  clears the session cookie with the same path.
+- `scripts/install-service.ps1` starts `next start` with `-H 127.0.0.1`, so the port is closed to the network and
+  only the reverse proxy can reach it.
+- `.env.local` on the host: `NEXT_PUBLIC_BASE_PATH=/teamwork`, `AUTH_URL=https://192.168.44.128` (origin only; the
+  path comes from the base path).
+
+## 2026-11-09 (1): Hosting on TSTPHYAT
+
+- Runs as the scheduled task **Teamwork Toolkit** (SYSTEM, boot trigger, restart on failure), not as an NSSM service
+  like the other apps on the host. Port 3201, bound to `127.0.0.1`. Log: `logs\app.log`.
+- Database `teamwork` on SQL Server Express (`.\SQLEXPRESS`, TCP 1433, mixed-mode sign-in). It was restored from
+  `teamwork_dev-2026-10-29-1136.bak`, which held one empty team (id 8, "Move test") and no users.
+- Reboot survival of the task has not been tried.
+
+## 2026-10-29: First setup on this host
+
+- Node 24 accepted for the temporary host (`f3fe921`); pnpm 12.16.1 reinstalled at user level; SQL Server Express
+  installed; `scripts\setup-host.ps1` run with the restore above.
