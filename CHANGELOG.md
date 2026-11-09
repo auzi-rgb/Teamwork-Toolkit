@@ -4,6 +4,31 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-11-09 (4): Page text is edited on the page itself
+
+Replaces the field-by-field form in the admin "Page text" editor. The admin now sees the page exactly as people see
+it, with a small pencil by each piece of text.
+
+- **Click a pencil** to open a small box with that text. Typing **saves automatically** (about 0.7 s after the last
+  keystroke) and closing the box (the X, Escape, or clicking away) saves at once, so nothing typed is lost. The page
+  updates live as you type. Each box has "Reset to original". The bar above shows "Saving..." / "All changes saved",
+  and there is a "Show pencils" switch and "Reset page".
+- **Same code as the user pages.** The lesson, overview, assessment and list-card layouts moved into
+  `src/components/views.tsx` and both the user pages and the editor render them, so the preview cannot drift from
+  what people see. Editable text is marked with `<T path="...">` (`src/components/editable.tsx`); for everyone but the
+  admin editor `<T>` renders just its text, so the user pages are unchanged. List keys changed from the text itself to
+  the index, so editing a line does not remount it.
+- Each lesson and assessment also shows how it appears in the class / assessments list. Text that is not drawn on
+  the page (image descriptions, result advice, language descriptions) stays editable under "Other text for this page".
+- The three answer labels (Usually / Sometimes / Rarely) get pencils only under the first question; they are one
+  text each and repeat under every question.
+- `GET /api/admin/content/doc` now also returns `content`, the page with edits applied.
+- Checked: type check, build, 21 unit tests, `tests/api.mjs` 81 checks, and in a browser: autosave without any click,
+  save when closing straight after typing, links in the preview do not leave the editor, and the lesson, class list,
+  overview and assessment pages as a standard user (structure, answers, edited text shown, no editor markup).
+- Lesson: this test run touched the live database (the tests share it with the real admin), which is why
+  `tests/api.mjs` now warns that its admin section flips the sign-up switch and edits page text.
+
 ## 2026-11-09 (3): Site administrator (`874b5ef`)
 
 A new `admin` role that belongs to no team and runs the site.

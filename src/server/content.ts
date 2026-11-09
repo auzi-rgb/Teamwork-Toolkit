@@ -56,9 +56,12 @@ export async function docView(key: string) {
   const d = docFor(key);
   const edits = (await allEdits())[key] ?? {};
   const original = editableFields(d.base);
-  const current = new Map(editableFields(applyEdits(d.base, edits)).map((f) => [f.path, f.value]));
+  const content = applyEdits(d.base, edits);
+  const current = new Map(editableFields(content).map((f) => [f.path, f.value]));
   return {
     key: d.key, title: d.title, group: d.group,
+    // The page as people see it (edits applied), so the editor can draw the real page. Functions such as a test's band() drop out of the JSON.
+    content,
     fields: original.map((f) => ({ path: f.path, label: f.label, original: f.value, value: current.get(f.path) ?? f.value, edited: f.path in edits })),
   };
 }

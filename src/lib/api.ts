@@ -54,7 +54,7 @@ export const useMember = (id: string) => useQuery({
 export interface AdminUser { id: number; name: string; email: string; role: Role; teamId: number | null; team: string; lastLogin: number | null; mustChange: boolean }
 export interface DocSummary { key: string; title: string; group: string; edited: number }
 export interface DocField { path: string; label: string; original: string; value: string; edited: boolean }
-export interface DocView { key: string; title: string; group: string; fields: DocField[] }
+export interface DocView { key: string; title: string; group: string; content: unknown; fields: DocField[] }
 export const useAdminUsers = () => useQuery({ queryKey: ['admin-users'], queryFn: () => api<{ users: AdminUser[]; teams: { id: number; name: string }[] }>('/admin/users') });
 export const useAdminSettings = () => useQuery({ queryKey: ['admin-settings'], queryFn: () => api<{ supervisorSignup: boolean }>('/admin/settings') });
 export const useAdminDocs = () => useQuery({ queryKey: ['admin-docs'], queryFn: () => api<{ docs: DocSummary[] }>('/admin/content') });

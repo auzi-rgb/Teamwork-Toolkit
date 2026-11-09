@@ -1,7 +1,7 @@
 'use client';
-import Link from 'next/link';
-import { Async, Chip, LockBanner } from '@/components/ui';
+import { Async, LockBanner } from '@/components/ui';
 import { useUser } from '@/components/Shell';
+import { LessonCard } from '@/components/views';
 import { useLearn, usePlan, type LearnModule } from '@/lib/api';
 
 export default function LearnPage() {
@@ -12,19 +12,7 @@ export default function LearnPage() {
     <Async q={learn}>{({ modules, gate }) => {
       const parts = [...new Set(modules.map((m) => m.part))];
       const rec = sup ? [] : ids.map((id) => modules.find((m) => m.id === id)).filter((m): m is LearnModule => !!m);
-      const card = (m: LearnModule) => (
-        <Link key={m.id} href={`/learn/${m.id}`} className="card link">
-          <div className="row">
-            <h3 style={{ margin: 0 }}>{m.title}</h3>
-            <span>
-              {m.kind === 'exercise' && <Chip status="todo">{m.locked ? 'Exercise (locked)' : 'Exercise'}</Chip>}{' '}
-              {ids.includes(m.id) && <Chip status="watch">{sup ? 'On agenda' : 'Recommended'}</Chip>}{' '}
-              {m.completed ? <Chip status="strong">Done</Chip> : <span className="muted">{m.minutes} min</span>}
-            </span>
-          </div>
-          <p className="muted" style={{ margin: '6px 0 0' }}>{m.summary}</p>
-        </Link>
-      );
+      const card = (m: LearnModule) => <LessonCard key={m.id} m={m} agenda={ids.includes(m.id)} sup={sup} />;
       return (
         <>
           <h1>{sup ? 'Learn' : 'The class'}</h1>

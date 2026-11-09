@@ -139,6 +139,9 @@ for (const f of ['/img/teamwork_banner.jpg', '/img/the-ideal-team-the-pawn.jpg',
 // Needs an administrator account (scripts/create-admin.mjs) with a TEMPORARY password:
 //   ADMIN_EMAIL=... ADMIN_PASSWORD=... node tests/api.mjs
 // WARNING: this signs in as that administrator and changes the account's password, so use a throwaway admin, not the real one.
+// It also switches the site-wide "supervisor sign-up" setting off and back ON, and edits and resets page text (the first lesson's
+// title and the first Five Dysfunctions question). On a database with real settings or edits that can overwrite them, so run it
+// against a development database, or check those settings afterwards.
 if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
   const adm = mk();
   r = await adm('/api/login', { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
@@ -206,6 +209,7 @@ if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
   const origTitle = r.j.fields.find((f) => f.path === 'title').value;
   r = await adm('/api/admin/content/doc', { key: modKey, set: { title: 'Edited by test' } });
   ok('admin edits a lesson title', r.s === 200 && r.j.fields.find((f) => f.path === 'title').edited === true);
+  ok('the editor gets the whole page with the edit applied, to draw it as people see it', r.j.content.title === 'Edited by test' && Array.isArray(r.j.content.sections) && r.j.content.id === modId);
   r = await member('/api/learn');
   ok('the edited title shows to people', r.j.modules.find((m) => m.id === modId).title === 'Edited by test');
   ok('the lesson id and structure are unchanged', r.j.modules.find((m) => m.id === modId).sections.length > 0);

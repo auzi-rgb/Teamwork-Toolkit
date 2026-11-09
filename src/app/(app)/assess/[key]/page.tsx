@@ -1,10 +1,11 @@
 'use client';
-import { Button, Radio, RadioGroup, Select } from '@fluentui/react-components';
+import { Button } from '@fluentui/react-components';
 import type { Answers } from '@shared/assessments';
 import { use, useState } from 'react';
 import { FocusCard, ResultBlock } from '@/components/results';
 import { Async, Back, fmtDate, LockBanner } from '@/components/ui';
 import { useUser } from '@/components/Shell';
+import { TestPaper } from '@/components/views';
 import { api, useAction, useAssessments, useResults } from '@/lib/api';
 
 export default function TakePage({ params }: { params: Promise<{ key: string }> }) {
@@ -69,30 +70,9 @@ function Form({ a, back, sup, onDone }: { a: AView; back: string; sup: boolean; 
   return (
     <>
       <Back href={back}>{sup ? 'Assessments' : 'Home'}</Back>
-      <h1>{a.title}</h1>
-      <p className="muted">{a.intro}</p>
-      {a.type === 'likert' && <p className="note">Usually = 3, Sometimes = 2, Rarely = 1.</p>}
-      {a.type === 'likert' ? (
-        <div className="card">{a.questions!.map((q, i) => (
-          <fieldset key={i} className="q">
-            <legend>{i + 1}. {q}</legend>
-            <RadioGroup layout="horizontal" value={String(answers[i + 1] ?? '')} onChange={(_, d) => { setErr(''); setAnswers((p) => ({ ...p, [i + 1]: Number(d.value) })); }}>
-              {a.scale!.map((s) => <Radio key={s.value} value={String(s.value)} label={s.label} />)}
-            </RadioGroup>
-          </fieldset>))}</div>
-      ) : a.groups!.map((g, gi) => (
-        <div key={gi} className="card"><h3>Group {gi + 1}</h3>
-          {g.map((text, li) => {
-            const k = `${gi + 1}${a.letters![li]}`;
-            return (
-              <div key={k} className="rank">
-                <Select aria-label={`Group ${gi + 1} statement ${a.letters![li]}`} value={String(answers[k] ?? '')} onChange={(_, d) => setAnswers((p) => ({ ...p, [k]: d.value }))}>
-                  <option value="">-</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}
-                </Select>
-                <span>{text}</span>
-              </div>);
-          })}
-        </div>))}
+      <TestPaper a={a} answers={answers}
+        onLikert={(n, v) => { setErr(''); setAnswers((p) => ({ ...p, [n]: v })); }}
+        onRank={(k, v) => setAnswers((p) => ({ ...p, [k]: v }))} />
       {err && <div className="error" role="alert">{err}</div>}
       <div className="sticky"><Button appearance="primary" disabled={submit.isPending} onClick={go}>Submit</Button></div>
     </>
