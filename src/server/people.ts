@@ -49,6 +49,41 @@ export async function joinTeam(code: string, p: NewPerson) {
 /** A supervisor creating an account for someone on their team; the person must change the password at first sign-in. */
 export const addMember = (teamId: number, p: NewPerson) => insertUser(db, teamId, p, 'member', true);
 
+/**
+ * The site administrator creating an account. A supervisor gets a new team of their own (named here, and they can rename it
+ * and invite people to it); a standard user joins an existing team. Either way the person must change the password at first sign-in.
+ */
+export async function createUserByAdmin(p: NewPerson, role: 'manager' | 'member', where: { teamName?: string; teamId?: number }) {
+  if (role === 'manager') {
+    const teamName = (where.teamName ?? '').trim();
+    if (!teamName) throw new ApiError(400, 'Please enter a team name for the new supervisor.');
+    return tx(async (d) => {
+      const [t] = await d.query<{ id: number }>('INSERT INTO teams (name, invite_code) OUTPUT INSERTED.id VALUES (?, ?)', [teamName, inviteCode()]);
+      return insertUser(d, t.id, p, 'manager', true);
+    });
+  }
+  if (!where.teamId) throw new ApiError(400, 'Please choose a team for this person.');
+  const [team] = await db.query<{ id: number }>('SELECT id FROM teams WHERE id = ?', [where.teamId]);
+  if (!team) throw new ApiError(400, 'That team was not found.');
+  return insertUser(db, team.id, p, 'member', true);
+}
+
+/** Everyone on the site, with their team, for the administrator. */
+export async function allUsers() {
+  const rows = await db.query<{ id: number; name: string; email: string; role: string; team_id: number | null; team: string | null; last_login: Date | null; must_change: boolean }>(
+    `SELECT u.id, u.name, u.email, u.role, u.team_id, t.name AS team, u.last_login, u.must_change
+     FROM users u LEFT JOIN teams t ON t.id = u.team_id ORDER BY CASE u.role WHEN 'admin' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, t.name, u.name`);
+  return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, role: r.role, teamId: r.team_id, team: r.team ?? '', lastLogin: r.last_login ? r.last_login.getTime() : null, mustChange: r.must_change }));
+}
+
+export const allTeams = () => db.query<{ id: number; name: string }>('SELECT id, name FROM teams ORDER BY name');
+
+export async function userRow(id: number) {
+  const [u] = await db.query<{ id: number; name: string; email: string; role: string }>('SELECT id, name, email, role FROM users WHERE id = ?', [id]);
+  if (!u) throw new ApiError(404, 'That person was not found.');
+  return u;
+}
+
 export async function teamMember(teamId: number, id: number) {
   const [m] = await db.query<{ id: number; name: string; email: string; role: 'manager' | 'member' }>(
     'SELECT id, name, email, role FROM users WHERE id = ? AND team_id = ?', [id, teamId]);

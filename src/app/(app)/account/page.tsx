@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useUser } from '@/components/Shell';
 import { Chip } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, homeFor } from '@/lib/api';
 
 export default function AccountPage() {
   const user = useUser();
@@ -21,7 +21,7 @@ export default function AccountPage() {
     try {
       await api('/password', { current: cur, password: next });
       await qc.invalidateQueries();
-      if (forced) { router.replace(user.role === 'manager' ? '/' : '/overview'); return; }
+      if (forced) { router.replace(homeFor(user.role)); return; }
       setMsg({ ok: true, text: 'Password changed.' }); setCur(''); setNext('');
     } catch (err) { setMsg({ ok: false, text: (err as Error).message }); }
   }
@@ -29,7 +29,7 @@ export default function AccountPage() {
   return (
     <div className="card" style={{ maxWidth: 440 }}>
       <h1>{forced ? 'Choose a new password' : 'Change password'}</h1>
-      {forced && <p className="muted">Your supervisor gave you a temporary password. Please choose your own before continuing.</p>}
+      {forced && <p className="muted">You are using a temporary password. Please choose your own before continuing.</p>}
       <form onSubmit={submit}>
         <Field label="Current password" required><Input type="password" value={cur} onChange={(_, d) => setCur(d.value)} autoComplete="current-password" /></Field>
         <Field label="New password (at least 8 characters)" required><Input type="password" value={next} onChange={(_, d) => setNext(d.value)} autoComplete="new-password" minLength={8} /></Field>

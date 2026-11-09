@@ -35,7 +35,9 @@ Assessments and exercises unlock after all lessons are finished (switchable in S
 
 **Team member:** lands on a simple Overview of the three books, then Home shows the three assessments and when each was finished. Finished assessments go to the supervisor. Members get the same class but never have to finish it.
 
-Accounts created or reset by the supervisor have a temporary password that must be changed at first sign-in. The email address is the user name; no verification email is sent.
+**Site administrator:** belongs to no team and sees only the admin area: People (create supervisors, each with a new team of their own, and standard users on an existing team; reset anyone's password), Site settings (switch public supervisor sign-up on or off), and Page text (edit the wording of the lessons, exercises, overview and assessment questions; images, scoring and the dimension and language names are fixed, and every edit can be reset to the original). Create the first administrator with `scripts/create-admin.mjs` (see [HOSTING.md](HOSTING.md)).
+
+Accounts created or reset by a supervisor or the administrator have a temporary password that must be changed at first sign-in. The email address is the user name; no verification email is sent.
 
 ## Commands
 

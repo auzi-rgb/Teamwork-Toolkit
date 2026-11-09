@@ -2,11 +2,11 @@ import { signIn } from '@server/auth';
 import { db } from '@server/db';
 import { ApiError, body, route, str } from '@server/http';
 import { MIN_PASSWORD, checkPassword, hashPassword } from '@server/password';
-import { requireUser } from '@server/session';
+import { requireAnyUser } from '@server/session';
 import { throttle } from '@server/throttle';
 
 export const POST = route(async (req) => {
-  const user = await requireUser();
+  const user = await requireAnyUser();
   throttle(req);
   const b = await body(req);
   const [row] = await db.query<{ pw_hash: string | null }>('SELECT pw_hash FROM users WHERE id = ?', [user.id]);

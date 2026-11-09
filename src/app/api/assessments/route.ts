@@ -1,4 +1,5 @@
-import { ASSESSMENTS } from '@shared/assessments';
+import type { Test } from '@shared/assessments';
+import { getTests } from '@server/content';
 import { route } from '@server/http';
 import { gateFor } from '@server/learning';
 import { latestResponses } from '@server/results';
@@ -9,8 +10,8 @@ export const GET = route(async () => {
   const done = Object.fromEntries((await latestResponses([user.id])).map((r) => [r.test, r.created_at]));
   const gate = await gateFor(user);
   // A locked supervisor gets titles only, not the questions.
-  const view = (a: (typeof ASSESSMENTS)[string]) => gate.locked
+  const view = (a: Test) => gate.locked
     ? { key: a.key, title: a.title, blurb: a.blurb, scope: a.scope, type: a.type, locked: true, completedAt: done[a.key] ?? null }
     : { ...a, band: undefined, completedAt: done[a.key] ?? null };
-  return { gate, assessments: Object.values(ASSESSMENTS).map(view) };
+  return { gate, assessments: Object.values((await getTests()).tests).map(view) };
 });

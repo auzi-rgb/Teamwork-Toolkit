@@ -135,5 +135,100 @@ for (const f of ['/img/teamwork_banner.jpg', '/img/the-ideal-team-the-pawn.jpg',
   const x = await fetch(B + f);
   ok(`static ${f} (${x.headers.get('content-type')})`, x.status === 200);
 }
+// ---- site administrator (optional) ----
+// Needs an administrator account (scripts/create-admin.mjs) with a TEMPORARY password:
+//   ADMIN_EMAIL=... ADMIN_PASSWORD=... node tests/api.mjs
+// WARNING: this signs in as that administrator and changes the account's password, so use a throwaway admin, not the real one.
+if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
+  const adm = mk();
+  r = await adm('/api/login', { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
+  ok('admin signs in with the temporary password, has no team, must change it', r.s === 200 && r.j.user.role === 'admin' && r.j.user.mustChange === true && r.j.user.team === '');
+  const adminId = r.j.user.id;
+  await adm('/api/password', { current: process.env.ADMIN_PASSWORD, password: 'adminpass99' });
+  r = await adm('/api/me');
+  ok('admin changed password, flag cleared, still admin', r.j.user.mustChange === false && r.j.user.role === 'admin');
+  r = await adm('/api/learn');
+  ok('admin has no team: team pages refused', r.s === 403);
+  ok('supervisor cannot use the admin API', (await sup('/api/admin/users')).s === 403);
+  ok('signed-out visitor cannot use the admin API', (await mk()('/api/admin/users')).s === 401);
+
+  r = await adm('/api/admin/users', { role: 'manager', name: 'Pat Sup', email: 'pat@' + D, teamName: 'Admin Made' });
+  ok('admin creates a supervisor with a new team', r.s === 200 && r.j.password.length === 10);
+  const patPw = r.j.password;
+  ok('duplicate email gives 409', (await adm('/api/admin/users', { role: 'manager', name: 'Pat', email: 'PAT@' + D, teamName: 'x' })).s === 409);
+  ok('a supervisor needs a team name', (await adm('/api/admin/users', { role: 'manager', name: 'No Team', email: 'nt@' + D })).s === 400);
+  ok('admins cannot be created from the page', (await adm('/api/admin/users', { role: 'admin', name: 'Eve', email: 'eve@' + D, password: 'password1' })).s === 400);
+  const pat = mk();
+  r = await pat('/api/login', { email: 'pat@' + D, password: patPw });
+  ok('new supervisor must choose a password, and has the team', r.s === 200 && r.j.user.role === 'manager' && r.j.user.mustChange === true && r.j.user.team === 'Admin Made');
+  // The supervisor the admin made can invite their own people with their team's invite code.
+  await pat('/api/password', { current: patPw, password: 'patpass99' });
+  r = await pat('/api/me');
+  const patCode = r.j.user.inviteCode;
+  ok('the new supervisor has their own team invite code', typeof patCode === 'string' && patCode.length === 8);
+  r = await adm('/api/admin/users');
+  const teamId = r.j.teams.find((t) => t.name === 'Admin Made').id;
+  ok('admin sees every user and team', r.j.users.some((u) => u.role === 'admin') && r.j.users.length >= 4 && r.j.teams.length >= 2);
+
+  r = await adm('/api/admin/users', { role: 'member', name: 'Quinn', email: 'quinn@' + D, teamId });
+  ok('admin creates a standard user on that team', r.s === 200);
+  const quinnId = r.j.user.id;
+  ok('a standard user needs a team', (await adm('/api/admin/users', { role: 'member', name: 'Lost', email: 'lost@' + D })).s === 400);
+  const quinn = mk();
+  r = await quinn('/api/login', { email: 'quinn@' + D, password: (await adm(`/api/admin/users/${quinnId}/reset`, {})).j.password });
+  ok('admin resets a password; the person signs in and must change it', r.s === 200 && r.j.user.role === 'member' && r.j.user.mustChange === true);
+  await quinn('/api/password', { current: 'x', password: 'quinnpass1' });
+  r = await quinn('/api/me');
+  ok('wrong current password did not change anything', r.j.user.mustChange === true);
+  ok('standard user cannot use the admin API', (await quinn('/api/admin/settings')).s === 403);
+  ok('admin cannot reset their own password here', (await adm(`/api/admin/users/${adminId}/reset`, {})).s === 400);
+
+  // site setting: public supervisor sign-up
+  r = await adm('/api/admin/settings', { supervisorSignup: false });
+  ok('admin switches supervisor sign-up off', r.s === 200 && r.j.supervisorSignup === false);
+  ok('the login page is told', (await mk()('/api/me')).j.signup.supervisor === false);
+  ok('public supervisor sign-up is refused', (await mk()('/api/signup', { name: 'Late', email: 'late@' + D, password: 'password1', mode: 'create', teamName: 'Late' })).s === 403);
+  ok('joining a team with an invite code still works', (await mk()('/api/signup', { name: 'Joiner', email: 'join@' + D, password: 'password1', mode: 'join', code: patCode })).s === 200);
+  await adm('/api/admin/settings', { supervisorSignup: true });
+  ok('switched back on: supervisor sign-up allowed again', (await mk()('/api/signup', { name: 'Back', email: 'back@' + D, password: 'password1', mode: 'create', teamName: 'Back' })).s === 200);
+
+  // page text
+  const member = mk();
+  const mpw = (await adm(`/api/admin/users/${quinnId}/reset`, {})).j.password;
+  await member('/api/login', { email: 'quinn@' + D, password: mpw });
+  await member('/api/password', { current: mpw, password: 'quinnpass2' });
+  r = await adm('/api/admin/content');
+  const docs = r.j.docs;
+  ok('admin lists the editable pages', r.s === 200 && docs.some((d) => d.key === 'books') && docs.some((d) => d.key.startsWith('module:')) && docs.some((d) => d.key === 'test:dysfunctions'));
+  const modKey = docs.find((d) => d.key.startsWith('module:') && d.group === 'Lessons').key, modId = modKey.slice(7);
+  r = await adm(`/api/admin/content/doc?key=${encodeURIComponent(modKey)}`);
+  ok('editable fields are text only (no ids, keys or image files)', r.j.fields.length > 3 && r.j.fields.every((f) => !/(^|\.)(id|key|src|img|cover)$/.test(f.path)));
+  const origTitle = r.j.fields.find((f) => f.path === 'title').value;
+  r = await adm('/api/admin/content/doc', { key: modKey, set: { title: 'Edited by test' } });
+  ok('admin edits a lesson title', r.s === 200 && r.j.fields.find((f) => f.path === 'title').edited === true);
+  r = await member('/api/learn');
+  ok('the edited title shows to people', r.j.modules.find((m) => m.id === modId).title === 'Edited by test');
+  ok('the lesson id and structure are unchanged', r.j.modules.find((m) => m.id === modId).sections.length > 0);
+  r = await adm('/api/admin/content/doc', { key: modKey, set: {}, reset: ['title'] });
+  ok('reset restores the original title', r.j.fields.find((f) => f.path === 'title').value === origTitle && (await member('/api/learn')).j.modules.find((m) => m.id === modId).title === origTitle);
+
+  r = await adm('/api/admin/content/doc?key=test:dysfunctions');
+  const origQ = r.j.fields.find((f) => f.path === 'questions.0').value;
+  await adm('/api/admin/content/doc', { key: 'test:dysfunctions', set: { 'questions.0': 'Edited question for the test.' } });
+  r = await member('/api/assessments');
+  const dys = r.j.assessments.find((a) => a.key === 'dysfunctions');
+  ok('an edited question shows in the assessment', dys.questions[0] === 'Edited question for the test.' && dys.questions.length === 15);
+  r = await member('/api/assessments/dysfunctions', { answers: lik(15, () => 2) });
+  ok('the edited assessment still scores', r.s === 200 && r.j.result.dimensions.length === 5);
+  await adm('/api/admin/content/doc', { key: 'test:dysfunctions', set: {}, reset: ['questions.0'] });
+  ok('question restored', (await member('/api/assessments')).j.assessments.find((a) => a.key === 'dysfunctions').questions[0] === origQ);
+
+  ok('ids are not editable', (await adm('/api/admin/content/doc', { key: modKey, set: { id: 'hacked' } })).s === 400);
+  ok('image files are not editable', (await adm('/api/admin/content/doc', { key: 'books', set: { 'books.0.cover': '/x.png' } })).s === 400);
+  ok('empty text is refused', (await adm('/api/admin/content/doc', { key: modKey, set: { title: '  ' } })).s === 400);
+  ok('unknown page gives 404', (await adm('/api/admin/content/doc?key=module:nope')).s === 404);
+  ok('supervisor cannot edit page text', (await sup('/api/admin/content/doc', { key: modKey, set: { title: 'x' } })).s === 403);
+}
+
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

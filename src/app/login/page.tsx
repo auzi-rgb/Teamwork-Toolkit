@@ -4,13 +4,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Banner } from '@/components/ui';
-import { api, type Me } from '@/lib/api';
+import { api, homeFor, useMe, type Me } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
   const qc = useQueryClient();
+  // An administrator can switch off public supervisor sign-up; then only joining a team with an invite code is offered here.
+  const supervisorOpen = useMe().data?.signup?.supervisor !== false;
   const [mode, setMode] = useState<'login' | 'signup'>('login');
-  const [joinMode, setJoinMode] = useState<'create' | 'join'>('create');
+  const [picked, setJoinMode] = useState<'create' | 'join'>('create');
+  const joinMode = supervisorOpen ? picked : 'join';
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ name: '', email: '', password: '', teamName: '', code: '' });
@@ -24,7 +27,7 @@ export default function LoginPage() {
         ? await api<{ user: Me }>('/login', { email: f.email, password: f.password })
         : await api<{ user: Me }>('/signup', { ...f, mode: joinMode });
       await qc.invalidateQueries();
-      router.replace(out.user.role === 'manager' ? '/' : '/overview');
+      router.replace(homeFor(out.user.role));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -46,14 +49,15 @@ export default function LoginPage() {
           <Field label="Password" required><Input type="password" value={f.password} onChange={set('password')} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'signup' ? 8 : undefined} /></Field>
           {mode === 'signup' && (
             <>
-              <div className="tabs" style={{ marginTop: 14 }}>
-                <Button type="button" appearance={joinMode === 'create' ? 'primary' : 'outline'} onClick={() => setJoinMode('create')}>I&apos;m a supervisor</Button>
-                <Button type="button" appearance={joinMode === 'join' ? 'primary' : 'outline'} onClick={() => setJoinMode('join')}>I&apos;m on a team</Button>
-              </div>
+              {supervisorOpen && (
+                <div className="tabs" style={{ marginTop: 14 }}>
+                  <Button type="button" appearance={joinMode === 'create' ? 'primary' : 'outline'} onClick={() => setJoinMode('create')}>I&apos;m a supervisor</Button>
+                  <Button type="button" appearance={joinMode === 'join' ? 'primary' : 'outline'} onClick={() => setJoinMode('join')}>I&apos;m on a team</Button>
+                </div>)}
               {joinMode === 'create'
                 ? <Field label="Team name" required><Input value={f.teamName} onChange={set('teamName')} /></Field>
                 : <><Field label="Team invite code from your supervisor" required><Input value={f.code} onChange={set('code')} /></Field>
-                  <p className="note">Or ask your supervisor to create your account for you.</p></>}
+                  <p className="note">Or ask your supervisor to create your account for you.{!supervisorOpen && ' Supervisor accounts are created by the site administrator.'}</p></>}
             </>
           )}
           {error && <div className="error" role="alert">{error}</div>}

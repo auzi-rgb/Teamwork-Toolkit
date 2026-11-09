@@ -1,9 +1,10 @@
-import { ASSESSMENTS, LANGUAGES, focusAreas, score, validate, type Answers, type Result, type Test } from '@shared/assessments';
+import { ASSESSMENTS, focusAreas, score, validate, type Answers, type Result, type Test } from '@shared/assessments';
+import { getTests } from './content';
 import { db, ms, placeholders } from './db';
 import { ApiError } from './http';
 import { lessonCounts, LESSON_TOTAL } from './learning';
 import { teamMember } from './people';
-import type { CurrentUser } from './session';
+import type { CurrentUser, TeamUser } from './session';
 
 export interface Latest { user_id: number; test: string; answers: Answers; result: Result; created_at: number }
 
@@ -18,7 +19,7 @@ export async function latestResponses(userIds: number[]): Promise<Latest[]> {
 }
 
 export async function submit(user: CurrentUser, key: string, answers: Answers | undefined) {
-  const test = ASSESSMENTS[key];
+  const test = (await getTests()).tests[key];
   if (!test) throw new ApiError(404, 'Unknown assessment.');
   const problem = validate(test, answers);
   if (problem) throw new ApiError(400, problem);
@@ -30,13 +31,14 @@ export async function submit(user: CurrentUser, key: string, answers: Answers | 
 
 export async function ownResults(userId: number) {
   const rows = await latestResponses([userId]);
+  const { tests, languages } = await getTests();
   return {
     results: Object.fromEntries(rows.map((r) => [r.test, { ...r.result, completedAt: r.created_at }])),
-    focus: focusAreas(Object.fromEntries(rows.map((r) => [r.test, r.result]))),
+    focus: focusAreas(Object.fromEntries(rows.map((r) => [r.test, r.result])), tests, languages),
   };
 }
 
-export async function memberList(user: CurrentUser) {
+export async function memberList(user: TeamUser) {
   const users = await db.query<{ id: number; name: string; email: string; role: string; last_login: Date | null; login_count: number; must_change: boolean }>(
     'SELECT id, name, email, role, last_login, login_count, must_change FROM users WHERE team_id = ? ORDER BY role DESC, name', [user.teamId]);
   const ids = users.map((u) => u.id);
@@ -53,13 +55,14 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 
 // Combine everyone's latest answers into one report per assessment: combined scores, high and low points,
 // and for the appreciation assessment a language summary.
-export async function teamReport(user: CurrentUser) {
+export async function teamReport(user: TeamUser) {
   const users = await db.query<{ id: number; name: string }>('SELECT id, name FROM users WHERE team_id = ? ORDER BY name', [user.teamId]);
   const rows = await latestResponses(users.map((u) => u.id));
   const nameOf = (id: number) => users.find((u) => u.id === id)!.name;
   const tests: Record<string, unknown> = {};
+  const { tests: content, languages: LANGUAGES } = await getTests();
 
-  for (const [key, test] of Object.entries(ASSESSMENTS) as [string, Test][]) {
+  for (const [key, test] of Object.entries(content) as [string, Test][]) {
     const mine = rows.filter((r) => r.test === key);
     const n = mine.length;
     const entry: Record<string, unknown> = { key, title: test.title, scope: test.scope, responded: n, teamSize: users.length };
@@ -122,12 +125,13 @@ export async function teamReport(user: CurrentUser) {
   return { tests };
 }
 
-export async function memberDetail(user: CurrentUser, id: number) {
+export async function memberDetail(user: TeamUser, id: number) {
   const m = await teamMember(user.teamId, id);
   const rows = await latestResponses([m.id]);
+  const { tests, languages } = await getTests();
   return {
     member: m,
     results: Object.fromEntries(rows.map((r) => [r.test, { ...r.result, completedAt: r.created_at }])),
-    focus: focusAreas(Object.fromEntries(rows.map((r) => [r.test, r.result]))),
+    focus: focusAreas(Object.fromEntries(rows.map((r) => [r.test, r.result])), tests, languages),
   };
 }

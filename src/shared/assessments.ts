@@ -252,11 +252,12 @@ export function score(test: Test, answers: Answers): Partial<Result> {
 
 const STATUS_RANK: Record<Status, number> = { work: 0, watch: 1, strong: 2 };
 
-// Build the "areas to work on" list from a user's latest scored results.
-export function focusAreas(resultsByTest: Record<string, Result>): Focus[] {
+// Build the "areas to work on" list from a user's latest scored results. `tests` and `languages` default to the
+// built-in text; the server passes the versions with the administrator's edits applied.
+export function focusAreas(resultsByTest: Record<string, Result>, tests: Record<string, Test> = ASSESSMENTS, languages: typeof LANGUAGES = LANGUAGES): Focus[] {
   const out: Focus[] = [];
   for (const [key, res] of Object.entries(resultsByTest)) {
-    const test = ASSESSMENTS[key];
+    const test = tests[key];
     if (test.type === 'likert') {
       for (const d of res.dimensions) {
         if (d.status === 'strong') continue;
@@ -268,7 +269,7 @@ export function focusAreas(resultsByTest: Record<string, Result>): Focus[] {
         });
       }
     } else {
-      const low = LANGUAGES[res.blindSpot];
+      const low = languages[res.blindSpot];
       out.push({
         test: key, testTitle: test.title, name: `Blind spot: ${low.name}`, status: 'watch',
         score: res.languages[res.languages.length - 1].score, max: 25, learn: 'appreciation',

@@ -31,6 +31,16 @@ pnpm start:local
 
 `setup-host.ps1` creates the database and two SQL logins, writes `.env.local` with random passwords and a random sign-in key, creates the tables, installs packages and builds the app. Open http://localhost:3200 and choose **Create account** as a supervisor to start.
 
+**The site administrator.** Create one with a temporary password (read from an environment variable, so it is not left in shell history or a file). They must choose their own at first sign-in:
+
+```powershell
+$env:ADMIN_PASSWORD = '<temporary password>'
+node scripts/create-admin.mjs --email admin@example.gov
+Remove-Item Env:\ADMIN_PASSWORD
+```
+
+For a forgotten administrator password, run the same command with `--reset` (it works only on an administrator account). The administrator creates supervisors and standard users, can switch public supervisor sign-up off, and edits page text. Page text edits are stored in the database (`content_overrides`), so they move with the backup.
+
 If SQL Server is a named instance other than `.\SQLEXPRESS`, or a remote server, use `-SqlInstance` (how the script reaches it) and `-SqlHost` (how the app reaches it). `.\scripts\setup-host.ps1 -?` lists every option.
 
 ## Keep it running
