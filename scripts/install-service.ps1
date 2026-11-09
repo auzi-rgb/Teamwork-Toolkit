@@ -41,7 +41,7 @@ if (-not $port) { $port = '3200' }
 $node = (Get-Command node).Source
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'logs') | Out-Null
 
-$cmd = "`"$node`" node_modules\next\dist\bin\next start -p $port >> logs\app.log 2>&1"
+$cmd = "`"$node`" node_modules\next\dist\bin\next start -H 127.0.0.1 -p $port >> logs\app.log 2>&1"
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c $cmd" -WorkingDirectory $root
 $trigger = New-ScheduledTaskTrigger -AtStartup
 $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest

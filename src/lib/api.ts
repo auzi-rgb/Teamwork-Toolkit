@@ -3,9 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Answers, Focus, Result, Test } from '@shared/assessments';
 import type { Book, Module } from '@shared/content';
+import { withBase } from './base';
 
 export async function api<T = unknown>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch('/api' + path, body === undefined ? {} : {
+  const res = await fetch(withBase('/api' + path), body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));

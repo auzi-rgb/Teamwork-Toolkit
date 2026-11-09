@@ -7,6 +7,7 @@
 // directly.
 import NextAuth, { CredentialsSignin } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
+import { BASE } from '../lib/base';
 import { db } from './db';
 import { checkPassword } from './password';
 import { isThrottled } from './throttle';
@@ -19,6 +20,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   session: { strategy: 'jwt', maxAge: 14 * 24 * 60 * 60 },
   pages: { signIn: '/login' },
+  // Under a base path, keep the cookies on that path. Other apps can share this origin (nginx serves several
+  // under one address), and a cookie at "/" would be sent to all of them. Defaults (name, HttpOnly, Secure) stay.
+  cookies: BASE ? { sessionToken: { options: { path: BASE } }, callbackUrl: { options: { path: BASE } } } : undefined,
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },

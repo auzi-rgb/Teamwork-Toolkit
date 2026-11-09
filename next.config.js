@@ -8,6 +8,8 @@ const nextConfig = {
   // builds run with `next start`, and the Linux pipeline sets NEXT_STANDALONE=1.
   output: process.env.NEXT_STANDALONE === '1' ? 'standalone' : undefined,
   reactStrictMode: true,
+  // Serve under a path such as /teamwork (set NEXT_PUBLIC_BASE_PATH at build time). Unset means the site root.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   // mssql/tedious use dynamic requires that do not survive bundling.
   serverExternalPackages: ['mssql'],
 };

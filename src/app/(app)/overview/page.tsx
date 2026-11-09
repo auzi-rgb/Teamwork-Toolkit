@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { Async, Banner } from '@/components/ui';
 import { useLearn } from '@/lib/api';
+import { withBase } from '@/lib/base';
 
 export default function OverviewPage() {
   const learn = useLearn();
@@ -12,7 +13,7 @@ export default function OverviewPage() {
         <p>{b.intro}</p>
         <div className="grid" style={{ margin: '16px 0' }}>{b.books.map((bk) => (
           <div key={bk.title} className="card book">
-            <img className="cover" src={bk.cover} alt={`Cover of ${bk.title}`} />
+            <img className="cover" src={withBase(bk.cover)} alt={`Cover of ${bk.title}`} />
             <div className="muted">{bk.part}: {bk.subtitle}</div>
             <h3>{bk.title}</h3>
             <div className="note">by {bk.author}</div>

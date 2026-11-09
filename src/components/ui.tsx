@@ -3,6 +3,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Gate } from '@/lib/api';
+import { withBase } from '@/lib/base';
 
 export const STATUS_LABEL: Record<string, string> = { strong: 'Strength', watch: 'Watch', work: 'Needs work' };
 export const fmtDate = (t: number) => new Date(t).toLocaleDateString();
@@ -36,7 +37,7 @@ export function BarRow({ name, score, max, status, extra }: { name: string; scor
 export function Banner({ title, kicker }: { title: string; kicker?: string }) {
   return (
     <div className="banner">
-      <img src="/img/teamwork_banner.jpg" alt="" />
+      <img src={withBase('/img/teamwork_banner.jpg')} alt="" />
       <div className="bar-title">{kicker && <small>{kicker}</small>}<h1>{title}</h1></div>
     </div>
   );
@@ -66,7 +67,7 @@ export function StatusTags({ a }: { a: Record<string, number | null> }) {
 }
 
 export const Figure = ({ src, alt }: { src: string; alt?: string }) => (
-  <figure className="fig" style={{ margin: 0 }}><img src={src} alt={alt ?? ''} loading="lazy" /></figure>
+  <figure className="fig" style={{ margin: 0 }}><img src={withBase(src)} alt={alt ?? ''} loading="lazy" /></figure>
 );
 
 export const Back = ({ href, children }: { href: string; children: ReactNode }) => <p><Link href={href}>&lt; {children}</Link></p>;
