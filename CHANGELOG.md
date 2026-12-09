@@ -4,6 +4,19 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-12-09 (2): Next.js 15.5.29
+
+`pnpm audit`: 6 moderate → 3, all vitest (tests only; fixed in vitest 4, a major upgrade not done yet). Lockfile only:
+next and its `@next/*` packages 15.5.28 → 15.5.29, inside the existing `^15.5.26` range. Fixes three Next.js
+advisories: the SVG check in image optimization, HttpOnly cookies on Edge routes, and cross-client response injection
+when forwarding fetched responses.
+
+Tested on a clone against the previous build: type check, 21 unit tests, build (same 40 routes), and `next start`
+under `/teamwork` with no database answering the same. (A clone has no `.env.local`, so `NEXT_PUBLIC_BASE_PATH`
+must also be set when **starting** it, not only when building: `next start` re-reads `next.config.js`.) Deployed
+the same day with `C:\APPS\teamwork-update-deps-20261209b.ps1`; backup in
+`C:\APPS\teamwork-backup-deps-20261209-161445`. Checked after: `/teamwork/login` 200, `/api/me` 200.
+
 ## 2026-12-09: Dependency security update
 
 `pnpm audit`: 2 critical / 3 high → 0 / 0 (6 moderate left). `package.json` is unchanged; only the lockfile and
