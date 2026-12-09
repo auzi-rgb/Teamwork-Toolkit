@@ -4,6 +4,22 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-12-09: Dependency security update
+
+`pnpm audit`: 2 critical / 3 high → 0 / 0 (6 moderate left). `package.json` is unchanged; only the lockfile and
+`pnpm-workspace.yaml` (two `overrides`):
+
+- `next>postcss: ^8.5.18`. Next 15 pins postcss to exactly 8.4.31; Next 16 uses 8.5 itself, so **drop this override
+  when upgrading Next**.
+- `tinypool: ^2.1.2` (vitest 3, tests only).
+- `@azure/identity` 4.14.1 within its range (under mssql → tedious), so `@azure/msal-node` 7.2.
+
+Tested on a clone against the previous build: type check, 21 unit tests, build (same 40 routes), and `next start`
+with an unreachable database answering the same (pages, assets, auth providers, a refused sign-in). Deployed the same
+day with `C:\APPS\teamwork-update-deps.ps1` (stop task, install, rebuild in place, start; about 44 s down). Backup in
+`C:\APPS\teamwork-backup-deps-20261209-130648`. No migration. Checked after: `/teamwork/login` 200, `/api/me` 200.
+The machine's Node went from 24.16.0 to 24.23.0 the same day.
+
 ## 2026-11-09 (4): Page text is edited on the page itself
 
 Replaces the field-by-field form in the admin "Page text" editor. The admin now sees the page exactly as people see
