@@ -6,7 +6,6 @@ allowBuilds:
   sharp: false
 
 # Security overrides (2026-12-09). Next 15 pins postcss to exactly 8.4.31 (advisories fixed in 8.5.18);
-# Next 16 moves to 8.5 itself, so drop this when upgrading Next. tinypool comes from vitest 3 (tests only).
+# Next 16 moves to 8.5 itself, so drop this when upgrading Next.
 overrides:
   next>postcss: ^8.5.18
-  tinypool: ^2.1.2

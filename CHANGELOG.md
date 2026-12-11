@@ -4,6 +4,16 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-12-11: vitest 4 (tests only)
+
+`pnpm audit`: 3 moderate → none. vitest `^3.0.0` → `^4.1.12` (devDependency; fixes GHSA-82fw-gwwq-j7x9 and
+GHSA-qxg6-89mg-rqv8 in vitest and @vitest/mocker). vitest 4 no longer uses tinypool, so the `tinypool` override in
+`pnpm-workspace.yaml` is removed. The lockfile changes only vitest and its own helpers; next and the app's runtime
+packages are unchanged, so the running site is not affected.
+
+Tested on a clone: type check clean, the same 21 unit tests pass on vitest 4 as on vitest 3, `next build` compiles.
+Nothing to deploy.
+
 ## 2026-12-09 (2): Next.js 15.5.29
 
 `pnpm audit`: 6 moderate → 3, all vitest (tests only; fixed in vitest 4, a major upgrade not done yet). Lockfile only:
