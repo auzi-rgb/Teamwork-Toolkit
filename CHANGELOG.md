@@ -4,6 +4,14 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-12-14: vite 7.3.8 (tests only)
+
+vitest 4 brought in vite 7.3.7, which has CVE-2026-140097 (GHSA-p4f5-76q4-ffq7): a flaw in Vite's development
+server, added to CISA's actively-exploited list on 2026-12-11. `pnpm audit` doesn't report it yet; george / apps
+flagged it from CISA's list. A pnpm override (`vite: ^7.3.8` in `pnpm-workspace.yaml`) lifts it to 7.3.8. vite is
+used only by vitest here, and Teamwork never runs a Vite development server, so the site was not exposed.
+Lockfile: vite and its own entries only. Tested on a clone: type check clean, 21 unit tests pass, audit clean.
+
 ## 2026-12-11: vitest 4 (tests only)
 
 `pnpm audit`: 3 moderate → none. vitest `^3.0.0` → `^4.1.12` (devDependency; fixes GHSA-82fw-gwwq-j7x9 and

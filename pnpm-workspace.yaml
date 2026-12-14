@@ -9,3 +9,5 @@ allowBuilds:
 # Next 16 moves to 8.5 itself, so drop this when upgrading Next.
 overrides:
   next>postcss: ^8.5.18
+  # vite comes only with vitest (tests). 7.3.7 has CVE-2026-140097 (dev server, on CISA's exploited list); fixed in 7.3.8.
+  vite: ^7.3.8
