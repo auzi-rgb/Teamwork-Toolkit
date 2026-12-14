@@ -4,6 +4,15 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-12-14: minor and patch updates
+
+george / apps' package health showed 1 minor and 4 patch updates behind; all are in: @fluentui/react-components
+9.75.3, @fluentui/react-icons 2.0.348, @tanstack/react-query 5.108.7, and (dev) @types/react 19.3.3, tsx 4.23.16.
+No code changes. Tested on a clone: type check clean, 21 unit tests pass, audit clean, and `next build` gives the
+same 40 routes. The old and new builds, started side by side with /teamwork and no database, answered the same
+(login, sign-in providers, csrf, CSS and script 200; `/api/me` 500 without a database; 404 for a missing page).
+Deploy: `C:\APPS\teamwork-update-deps-20261214.ps1` (admin; rebuilds in place, down about 2 minutes).
+
 ## 2026-12-14: vite 7.3.8 (tests only)
 
 vitest 4 brought in vite 7.3.7, which has CVE-2026-140097 (GHSA-p4f5-76q4-ffq7): a flaw in Vite's development
