@@ -21,7 +21,7 @@
     "@fluentui/react-icons": "^2.0.348",
     "@tanstack/react-query": "^5.108.7",
     "bcryptjs": "^3.0.3",
-    "mssql": "^11.0.1",
+    "mssql": "^12.8.4",
     "next": "^15.5.26",
     "next-auth": "5.0.0-beta.32",
     "react": "^19.2.1",
@@ -29,7 +29,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
-    "@types/mssql": "^9.1.7",
+    "@types/mssql": "^12.3.2",
     "@types/node": "^24.7.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.1",

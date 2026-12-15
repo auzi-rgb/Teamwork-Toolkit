@@ -4,6 +4,19 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-12-15: mssql 12 (tedious fix)
+
+george / apps flagged a high advisory in tedious, the SQL Server driver under mssql: "Infinite Loop in
+OutgoingMessageStream via ENVCHANGE PACKET_SIZE" (GHSA-2mw9-3rwf-qwcg), fixed only in tedious 20.4.1 and later.
+mssql 11 pins tedious 18, so mssql `^11.0.1` → `^12.8.4` (and dev `@types/mssql` `^9.1.7` → `^12.3.2`); the
+lockfile now has one tedious, 20.4.4. mssql 12's one breaking change (config objects are no longer cloned) and
+tedious 20's (Node 22 or newer) don't affect this app: `src/server/db.ts` never changes its config after use, and
+the host runs Node 24. No code changes. Tested on a clone: type check clean, 21 unit tests pass, migrations
+check, audit clean, `next build` gives the same 40 routes, the /teamwork smoke test answers as before, and the new
+driver reaches the local SQL Server and gets "Login failed" for a made-up login, both encrypted and not.
+Deploy: `C:\APPS\teamwork-mssql12-20261215.ps1` (admin; rebuilds in place, down about 2 minutes; rolls back
+unless `/api/me`, which reads the database, answers 200).
+
 ## 2026-12-14: minor and patch updates
 
 george / apps' package health showed 1 minor and 4 patch updates behind; all are in: @fluentui/react-components
