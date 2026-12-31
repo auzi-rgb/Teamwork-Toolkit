@@ -4,6 +4,11 @@ What changed in Teamwork Toolkit and on the host it runs on: code, database sche
 Newest first. How nginx serves the app (routes, ports, certs, config) is **not** recorded here; that is
 `C:\APPS\NGINX.md` on the host. Keep the two apart: nginx facts there, everything else here.
 
+## 2026-12-31: semver 7.8.6
+
+semver 7.8.5 -> 7.8.6 (node-semver ReDoS in range parsing, medium on george / apps). Lockfile only: it comes in through
+jsonwebtoken and sharp. Checked on a clone: typecheck, 21 tests, next build, `pnpm audit` clean.
+
 ## 2026-12-15: mssql 12 (tedious fix)
 
 george / apps flagged a high advisory in tedious, the SQL Server driver under mssql: "Infinite Loop in
